@@ -1259,6 +1259,7 @@ function generateTurtleModule(_target) {
             var key;
 
             this._keyListeners = undefined;
+            this._keyReleaseListeners = undefined;
 
             for (key in this._keyLogger) {
                 window.clearInterval(this._keyLogger[key]);
@@ -1535,6 +1536,19 @@ function generateTurtleModule(_target) {
             "46" : /^del(ete)?$/i
         };
 
+        // find the name in listeners that matches the key code of an event
+        function findKey(listeners, code) {
+            var pressed = String.fromCharCode(code).toLowerCase(),
+                key, inKeyMap;
+
+            for (key in listeners) {
+                inKeyMap = (key.length > 1 && KEY_MAP[code] && KEY_MAP[code].test(key));
+                if (key === pressed || inKeyMap) {
+                    return key;
+                }
+            }
+        }
+
         proto._createKeyRepeater = function(key, code) {
             var self = this;
             // set a timeout for 333ms and if key has not yet been
@@ -1558,21 +1572,22 @@ function generateTurtleModule(_target) {
             this._keyDownListener = function(e) {
                 if (!focusTurtle()) return;
 
-                var code    = e.charCode || e.keyCode,
-                    pressed = String.fromCharCode(code).toLowerCase(),
-                    key, inKeyMap;
+                var code = e.charCode || e.keyCode,
+                    key;
 
                 if (self._keyLogger[code]) return;
 
-                for (key in self._keyListeners) {
-                    inKeyMap = (key.length > 1 && KEY_MAP[code] && KEY_MAP[code].test(key));
-                    if (key === pressed || inKeyMap) {
-                        // trigger the intial keydown handler
-                        self._keyListeners[key]();
-                        self._createKeyRepeater(key, code);
-                        e.preventDefault();
-                        break;
-                    }
+                key = findKey(self._keyListeners, code);
+                if (key !== undefined) {
+                    // trigger the intial keydown handler
+                    self._keyListeners[key]();
+                    self._createKeyRepeater(key, code);
+                    e.preventDefault();
+                }
+                else if (findKey(self._keyReleaseListeners, code) !== undefined) {
+                    // the browser acts on keydown (e.g. arrows scroll the page),
+                    // so block that for keys that only have a release handler
+                    e.preventDefault();
                 }
             };
 
@@ -1585,12 +1600,23 @@ function generateTurtleModule(_target) {
             if (this._keyUpListener) return;
 
             this._keyUpListener = function(e) {
-                var interval = self._keyLogger[e.charCode || e.keyCode];
+                var code     = e.charCode || e.keyCode,
+                    interval = self._keyLogger[code],
+                    key;
+
                 if (interval !== undefined) {
                     e.preventDefault();
                     window.clearInterval(interval);
                     window.clearTimeout(interval);
-                    delete(self._keyLogger[e.charCode || e.keyCode]);
+                    delete(self._keyLogger[code]);
+                }
+
+                if (!focusTurtle()) return;
+
+                key = findKey(self._keyReleaseListeners, code);
+                if (key !== undefined) {
+                    e.preventDefault();
+                    self._keyReleaseListeners[key]();
                 }
             };
 
@@ -1633,6 +1659,22 @@ function generateTurtleModule(_target) {
 
         // $onkey already fires on keydown and repeats while the key is held
         proto.$onkeypress = proto.$onkey;
+
+        // fires once, when the key is released
+        proto.$onkeyrelease = function(method, keyValue) {
+            keyValue = String(keyValue).toLowerCase();
+
+            if (!this._keyReleaseListeners) this._keyReleaseListeners = {};
+
+            if (typeof method === "function") {
+                this._keyReleaseListeners[keyValue] = method;
+            }
+            else {
+                delete this._keyReleaseListeners[keyValue];
+            }
+        };
+        proto.$onkeyrelease.minArgs = 2;
+        proto.$onkeyrelease.co_varnames = ["fun", "key"];
 
         proto.$onscreenclick = function(method, btn, add) {
             this.getManager("mousedown").addHandler(method, add);
@@ -2391,6 +2433,7 @@ function generateTurtleModule(_target) {
     
     addModuleMethod(Screen, _module, "$onkey", getScreen);
     addModuleMethod(Screen, _module, "$onkeypress", getScreen);
+    addModuleMethod(Screen, _module, "$onkeyrelease", getScreen);
     addModuleMethod(Screen, _module, "$listen", getScreen);
     addModuleMethod(Screen, _module, "$register_shape", getScreen);
     addModuleMethod(Screen, _module, "$clearscreen", getScreen);
