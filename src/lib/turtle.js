@@ -500,6 +500,9 @@ function generateTurtleModule(_target) {
                     angle   : this._angle,
                     radians : this._radians,
                     shape   : this._shape,
+                    stretchWid : this._stretchWid,
+                    stretchLen : this._stretchLen,
+                    outline : this._outline,
                     color   : this._color,
                     fill    : this._fill,
                     filling : this._filling,
@@ -570,6 +573,9 @@ function generateTurtleModule(_target) {
             this._color      = "black";
             this._fill       = "black";
             this._size       = 1;
+            this._stretchWid = 1;
+            this._stretchLen = 1;
+            this._outline    = 1;
             this._filling    = false;
             this._undoBuffer = [];
             this._speed      = 3;
@@ -1068,6 +1074,43 @@ function generateTurtleModule(_target) {
         };
         proto.$shape.minArgs     = 0;
         proto.$shape.co_varnames = ["name"];
+
+        // stretch_wid is perpendicular to the turtle's heading, stretch_len is
+        // along it, and outline is the width of the shape's outline
+        proto.$shapesize = proto.$turtlesize = function(wid, len, outline) {
+            if (wid === undefined && len === undefined && outline === undefined) {
+                return [this._stretchWid, this._stretchLen, this._outline];
+            }
+
+            if (wid === 0 || len === 0) {
+                throw new Sk.builtin.ValueError("stretch_wid/stretch_len must not be zero");
+            }
+
+            if (wid !== undefined) {
+                this._stretchWid = wid;
+                this._stretchLen = (len === undefined) ? wid : len;
+            }
+            else if (len !== undefined) {
+                this._stretchLen = len;
+            }
+
+            if (outline !== undefined) {
+                this._outline = outline;
+            }
+
+            return this.addUpdate(undefined, this._shown, {
+                stretchWid : this._stretchWid,
+                stretchLen : this._stretchLen,
+                outline    : this._outline
+            });
+        };
+        proto.$shapesize.minArgs     = 0;
+        proto.$shapesize.co_varnames = ["stretch_wid", "stretch_len", "outline"];
+        proto.$shapesize.returnType  = function(value) {
+            return new Sk.builtin.tuple(value.map(function(item) {
+                return Sk.ffi.remapToPy(item);
+            }));
+        };
         
 
         proto.$window_width = function() {
@@ -1143,6 +1186,9 @@ function generateTurtleModule(_target) {
             newTurtleInstance.instance._angle = this._angle;
             newTurtleInstance.instance._radians = this._radians;
             newTurtleInstance.instance._shape = this._shape;
+            newTurtleInstance.instance._stretchWid = this._stretchWid;
+            newTurtleInstance.instance._stretchLen = this._stretchLen;
+            newTurtleInstance.instance._outline = this._outline;
             newTurtleInstance.instance._color = this._color;
             newTurtleInstance.instance._fill = this._fill;
             newTurtleInstance.instance._filling = this._filling;
@@ -1585,6 +1631,9 @@ function generateTurtleModule(_target) {
         proto.$onkey.minArgs = 2;
         proto.$onkey.co_varnames = ["method", "keyValue"]
 
+        // $onkey already fires on keydown and repeats while the key is held
+        proto.$onkeypress = proto.$onkey;
+
         proto.$onscreenclick = function(method, btn, add) {
             this.getManager("mousedown").addHandler(method, add);
         };
@@ -1823,12 +1872,12 @@ function generateTurtleModule(_target) {
         else {
             context.rotate(bearing);
             context.beginPath();
-            context.lineWidth   = 1;
+            context.lineWidth   = state.outline;
             context.strokeStyle = state.color;
             context.fillStyle   = state.fill;
-            context.moveTo(-shape[0][0], shape[0][1]);
+            context.moveTo(-shape[0][0] * state.stretchWid, shape[0][1] * state.stretchLen);
             for(var i = 1; i < shape.length; i++) {
-                context.lineTo(-shape[i][0], shape[i][1]);
+                context.lineTo(-shape[i][0] * state.stretchWid, shape[i][1] * state.stretchLen);
             }
             context.closePath();
             context.fill();
@@ -2341,6 +2390,7 @@ function generateTurtleModule(_target) {
     addModuleMethod(Screen, _module, "$title", getScreen);
     
     addModuleMethod(Screen, _module, "$onkey", getScreen);
+    addModuleMethod(Screen, _module, "$onkeypress", getScreen);
     addModuleMethod(Screen, _module, "$listen", getScreen);
     addModuleMethod(Screen, _module, "$register_shape", getScreen);
     addModuleMethod(Screen, _module, "$clearscreen", getScreen);
