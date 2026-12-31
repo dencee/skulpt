@@ -52,7 +52,7 @@ Welcome to the Skulpt developer community! We welcome new developers of all leve
 Building Skulpt is straightforward:
 
 1. Clone the repository from GitHub, ideally using your own fork if you're planning on making any contributions
-2. Install node.js
+2. Install node.js 22.18 or newer (CI uses 24)
 3. Install the required dependencies using `npm install`
 4. Navigate to the repository and run `npm run dist`
 5. The tests should run and you will find `skulpt.min.js` and `skulpt-stdlib.js` in the `dist` folder
