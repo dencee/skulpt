@@ -51,8 +51,8 @@
     "clean-webpack-plugin": "^2.0.2",
     "closure-webpack-plugin": "^2.5.0",
     "commander": "^2.20.0",
-    "compression-webpack-plugin": "^2.0.0",
-    "copy-webpack-plugin": "^5.1.1",
+    "compression-webpack-plugin": "^12.0.0",
+    "copy-webpack-plugin": "^14.0.0",
     "ejs": "^3.1.7",
     "eslint": "^5.16.0",
     "eslint-loader": "^2.1.2",
@@ -69,7 +69,7 @@
     "shelljs": "^0.8.5",
     "strftime": "^0.10.1",
     "terser": "^5.14.2",
-    "webpack": "^4.32.0",
+    "webpack": "^5.114.5",
     "webpack-cli": "^3.3.2"
   },
   "engines": {
