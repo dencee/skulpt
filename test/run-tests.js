@@ -34,7 +34,7 @@ function requireFallbackBuild() {
     if (!builtCoreHasFallbacks()) {
         console.error(
             "The built core omits compatibility fallbacks. Run 'npm run devbuild' or " +
-            `'npm run build -- --env.languageOut=${COMPAT_LANGUAGE_OUT}' first.`
+            `'npm run build -- --env languageOut=${COMPAT_LANGUAGE_OUT}' first.`
         );
         process.exit(1);
     }
@@ -127,7 +127,7 @@ function runRuntimeTests() {
         es2020Core = distProd;
     } else {
         const es2020Dir = `${outputDir}/es2020`;
-        run(webpack, "--mode", "production", "--env.languageOut=ECMASCRIPT_2020", "--output-path", es2020Dir);
+        run(webpack, "--mode", "production", "--env", "languageOut=ECMASCRIPT_2020", "--output-path", es2020Dir);
         es2020Core = `${es2020Dir}/skulpt.min.js`;
     }
 
@@ -136,7 +136,7 @@ function runRuntimeTests() {
         compatCore = distProd;
     } else {
         const compatDir = `${outputDir}/compat`;
-        run(webpack, "--mode", "production", `--env.languageOut=${COMPAT_LANGUAGE_OUT}`, "--output-path", compatDir);
+        run(webpack, "--mode", "production", "--env", `languageOut=${COMPAT_LANGUAGE_OUT}`, "--output-path", compatDir);
         compatCore = `${compatDir}/skulpt.min.js`;
     }
 

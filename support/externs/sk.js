@@ -1,6 +1,10 @@
 // Tell closure compiler this is defined!
 var Sk = {};
 
+// setimmediate only uses this after checking that it is running in Node
+var process = {};
+process.nextTick = function(...args){};
+
 /**
  * 
  */

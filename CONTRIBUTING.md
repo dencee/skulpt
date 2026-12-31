@@ -64,7 +64,7 @@ We try to get to pull requests in a very timely way so they don't languish. Noth
 
     Production, optimized build at `dist/skulpt.min.js` targeting ES2018 (with
     JSBI and Unicode fallback tables) alongside `dist/skulpt-stdlib.js`. Pass
-    `-- --env.languageOut=ECMASCRIPT_2020` (or newer) to omit those fallbacks
+    `-- --env languageOut=ECMASCRIPT_2020` (or newer) to omit those fallbacks
     and rely on native BigInt and Unicode property escapes.
 
 -   `npm run devbuild`
