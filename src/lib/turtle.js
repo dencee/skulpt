@@ -1410,7 +1410,7 @@ function generateTurtleModule(_target) {
         proto.minArgs = 4;
 
         // The color and the picture share a layer, so both are drawn each time
-        // either one changes. The picture is centered at its own size.
+        // either one changes. The picture is centered.
         proto.drawBackground = function() {
             var hasColor = this._bgcolor !== "none",
                 context, image;
@@ -1426,8 +1426,10 @@ function generateTurtleModule(_target) {
                 context.setTransform(1,0,0,1,0,0);
                 context.drawImage(
                     image,
-                    Math.round((context.canvas.width - image.naturalWidth) / 2),
-                    Math.round((context.canvas.height - image.naturalHeight) / 2)
+                    Math.round((context.canvas.width - this._bgwidth) / 2),
+                    Math.round((context.canvas.height - this._bgheight) / 2),
+                    this._bgwidth,
+                    this._bgheight
                 );
                 context.restore();
             }
@@ -1473,11 +1475,31 @@ function generateTurtleModule(_target) {
         };
         proto.$turtles.returnType = Types.TURTLE_LIST;
 
-        proto.$bgpic = function(name) {
+        // Unlike CPython, this accepts an optional size in pixels. When only one of
+        // width and height is given, the picture keeps its proportions.
+        proto.$bgpic = function(name, width, height) {
             var self;
+
+            [width, height].forEach(function(size) {
+                if (size === undefined) return;
+                if (typeof size !== "number") {
+                    throw new Sk.builtin.TypeError("bgpic() width and height must be numbers");
+                }
+                if (!(size > 0 && size < Infinity)) {
+                    throw new Sk.builtin.ValueError("bgpic() width and height must be greater than zero");
+                }
+            });
+
             if (name) {
                 self = this;
                 return getAsset(name).then(function(asset) {
+                    var scale;
+                    if (asset) {
+                        scale = width ? width / asset.naturalWidth :
+                            height ? height / asset.naturalHeight : 1;
+                        self._bgwidth  = width || asset.naturalWidth * scale;
+                        self._bgheight = height || asset.naturalHeight * scale;
+                    }
                     self._bgimage = asset;
                     self._bgpic   = asset ? name : "nopic";
                     self.drawBackground();
@@ -1487,7 +1509,7 @@ function generateTurtleModule(_target) {
             return this._bgpic;
         };
         proto.$bgpic.minArgs = 0;
-        proto.$bgpic.co_varnames = ["name"];
+        proto.$bgpic.co_varnames = ["name", "width", "height"];
 
         proto.$bgcolor = function(color, g, b, a) {
             if (color !== undefined) {

@@ -63,7 +63,14 @@ print([f.readline(), f.readline(), f.readline(), f.readline()])
     assert.strictEqual(elements.get("el.txt").value, "from page\n");
 
     // errors
-    await fails("open('missing.txt')", /No such file/);
+    await fails("open('missing.txt')", /FileNotFoundError: .*No such file/);
+    assert.strictEqual(await run(`
+for error in (FileNotFoundError, OSError, IOError):
+    try:
+        open("missing.txt")
+    except error as e:
+        print(type(e).__name__, e)
+`), "FileNotFoundError [Errno 2] No such file or directory: 'missing.txt'\n".repeat(3));
     await fails("open('toString')", /No such file/);
     await fails("open('level.txt').write('x')", /not open for writing/);
     await fails("f = open('c.txt', 'w')\nf.close()\nf.write('x')", /closed file/);

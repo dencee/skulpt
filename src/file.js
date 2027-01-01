@@ -39,7 +39,7 @@ Sk.builtin.file = function (name, mode, buffering) {
                 if (mode.v == "w" || mode.v == "a") {
                     this.data$ = "";
                 } else {
-                    throw new Sk.builtin.IOError("[Errno 2] No such file or directory: '" + name.v + "'");
+                    throw new Sk.builtin.FileNotFoundError("[Errno 2] No such file or directory: '" + name.v + "'");
                 }
             } else {
                 if (elem.nodeName.toLowerCase() == "textarea") {

@@ -57,6 +57,7 @@ Sk.builtins = {
     "UnboundLocalError"  : Sk.builtin.UnboundLocalError,
     "IOError"            : Sk.builtin.IOError,
     "OSError"            : Sk.builtin.OSError,
+    "FileNotFoundError"  : Sk.builtin.FileNotFoundError,
     "NotImplementedError": Sk.builtin.NotImplementedError,
     "SystemExit"         : Sk.builtin.SystemExit,
     "OverflowError"      : Sk.builtin.OverflowError,
