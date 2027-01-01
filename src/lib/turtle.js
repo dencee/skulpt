@@ -1225,6 +1225,8 @@ function generateTurtleModule(_target) {
         this._frames    = 1;
         this._delay     = undefined;
         this._bgcolor   = "none";
+        this._bgimage   = undefined;
+        this._bgpic     = "nopic";
         this._mode      = "standard";
         this._managers  = {};
         this._keyLogger = {};
@@ -1395,11 +1397,9 @@ function generateTurtleModule(_target) {
                 applyWorld(this, this._sprites);
             }
 
-            if (this._background) {
-                applyWorld(this, this._background);
-            }
-
-            return this.$clear();
+            // Unlike clear(), this keeps the background color and picture.
+            this.reset();
+            return this.$reset();
         };
 
         proto.$setworldcoordinates = function(llx, lly, urx, ury) {
@@ -1409,7 +1409,34 @@ function generateTurtleModule(_target) {
         proto.$setworldcoordinates.co_varnames = ["llx", "lly", "urx", "ury"];
         proto.minArgs = 4;
 
+        // The color and the picture share a layer, so both are drawn each time
+        // either one changes. The picture is centered at its own size.
+        proto.drawBackground = function() {
+            var hasColor = this._bgcolor !== "none",
+                context, image;
+
+            if (!this._background && !hasColor && !this._bgimage) return;
+
+            context = this.bgLayer();
+            image   = this._bgimage;
+            applyWorld(this, context);
+            clearLayer(context, hasColor ? this._bgcolor : undefined);
+            if (image) {
+                context.save();
+                context.setTransform(1,0,0,1,0,0);
+                context.drawImage(
+                    image,
+                    Math.round((context.canvas.width - image.naturalWidth) / 2),
+                    Math.round((context.canvas.height - image.naturalHeight) / 2)
+                );
+                context.restore();
+            }
+        };
+
         proto.$clear = proto.$clearscreen = function() {
+            this._bgcolor = "none";
+            this._bgimage = undefined;
+            this._bgpic   = "nopic";
             this.reset();
             return this.$reset();
         };
@@ -1424,7 +1451,7 @@ function generateTurtleModule(_target) {
 
             return getFrameManager().addFrame(function() {
                 applyWorld(self, self._sprites);
-                applyWorld(self, self._background);
+                self.drawBackground();
                 for(var i = 0; i < turtles.length; i++) {
                     turtles[i].reset();
                     applyWorld(self, turtles[i]._paper);
@@ -1451,7 +1478,9 @@ function generateTurtleModule(_target) {
             if (name) {
                 self = this;
                 return getAsset(name).then(function(asset) {
-                    clearLayer(self.bgLayer(), undefined, asset);
+                    self._bgimage = asset;
+                    self._bgpic   = asset ? name : "nopic";
+                    self.drawBackground();
                 });
             }
 
@@ -1463,7 +1492,7 @@ function generateTurtleModule(_target) {
         proto.$bgcolor = function(color, g, b, a) {
             if (color !== undefined) {
                 this._bgcolor = createColor(this._colorMode, color, g, b, a);
-                clearLayer(this.bgLayer(), this._bgcolor);
+                this.drawBackground();
                 return;
             }
 
@@ -1909,6 +1938,9 @@ function generateTurtleModule(_target) {
             // context.rotate(bearing + Math.PI);
             var iw = shape.naturalWidth;
             var ih = shape.naturalHeight;
+            // Unlike CPython, shapesize also resizes images. They do not rotate, so
+            // stretch_len is always the width and stretch_wid is always the height.
+            context.scale(state.stretchLen, state.stretchWid);
             context.drawImage(shape, 0, 0, iw, ih, -iw/2, -ih/2, iw, ih);
         }
         else {

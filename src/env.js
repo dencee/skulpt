@@ -16,7 +16,8 @@
  * modules). Should be an array of JS strings.
  * nonreadopen: Boolean - set to true to allow non-read file operations
  * fileopen: Optional function to call any time a file is opened
- * filewrite: Optional function to call when writing to a file
+ * filewrite: Optional function to call when writing to a file. When it is not
+ * set, written files are kept in memory in Sk.files
  * suspensionHandlers: Optional object map of suspension types to their handlers
  *
  * Any variables that aren't set will be left alone.

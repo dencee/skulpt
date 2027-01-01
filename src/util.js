@@ -2,6 +2,9 @@
 // Declare these together to retain V8 fast properties in both build modes.
 var Sk = { // jshint ignore:line
     unicode: undefined,
+    // In-memory files for open(), as filename -> text. A page can add entries to
+    // provide files to read. Files last until the page closes and are not saved.
+    files: {},
     // languageOut is null in dev builds; nativeOnly is true when JSBI and Unicode fallbacks are omitted.
     build: {
         version: SKULPT_VERSION,

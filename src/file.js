@@ -9,6 +9,8 @@
 Sk.builtin.file = function (name, mode, buffering) {
     var i;
     var elem;
+    var inMemory;
+    var lastLine;
 
     if (!(this instanceof Sk.builtin.file)) {
         return new Sk.builtin.file(name, mode, buffering);
@@ -26,7 +28,11 @@ Sk.builtin.file = function (name, mode, buffering) {
     } else if (this.name === "/dev/stderr") {
         this.fileno = 2;
     } else {
-        if (Sk.inBrowser) {  // todo:  Maybe provide a replaceable function for non-import files
+        inMemory = Sk.builtin.file.$openInMemory(this.name, mode.v);
+        if (inMemory) {
+            this.fileno = Sk.inBrowser ? 10 : 11;
+            this.data$ = Sk.files[this.name];
+        } else if (Sk.inBrowser) {  // todo:  Maybe provide a replaceable function for non-import files
             this.fileno = 10;
             elem = document.getElementById(name.v);
             if (elem == null) {
@@ -48,10 +54,15 @@ Sk.builtin.file = function (name, mode, buffering) {
         }
 
         this.lineList = this.data$.split("\n");
+        lastLine = this.lineList[this.lineList.length - 1];
         this.lineList = this.lineList.slice(0, -1);
 
         for (i in this.lineList) {
             this.lineList[i] = this.lineList[i] + "\n";
+        }
+        if (inMemory && lastLine) {
+            // keep a last line that has no newline
+            this.lineList.push(lastLine);
         }
         this.currentLine = 0;
     }
@@ -63,6 +74,39 @@ Sk.builtin.file = function (name, mode, buffering) {
     }
 
     return this;
+};
+
+Sk.builtin.file.$isInMemory = function (name) {
+    return Object.prototype.hasOwnProperty.call(Sk.files, name);
+};
+
+/**
+ * Prepare the Sk.files entry for a file that is being opened.
+ *
+ * @param {string} name
+ * @param {string} mode
+ * @return {boolean} false if the file has to come from the page or Sk.read
+ */
+Sk.builtin.file.$openInMemory = function (name, mode) {
+    var elem;
+    var writing = mode[0] === "w" || mode[0] === "a";
+
+    if (!writing || Sk.filewrite) {
+        return Sk.builtin.file.$isInMemory(name);
+    }
+
+    if (mode[0] === "w") {
+        Sk.files[name] = "";
+    } else if (!Sk.builtin.file.$isInMemory(name)) {
+        // append to a copy of the page element, if there is one
+        elem = Sk.inBrowser ? document.getElementById(name) : null;
+        if (elem == null) {
+            Sk.files[name] = "";
+        } else {
+            Sk.files[name] = elem.nodeName.toLowerCase() === "textarea" ? elem.value : elem.textContent;
+        }
+    }
+    return true;
 };
 
 Sk.abstr.setUpInheritance("file", Sk.builtin.file, Sk.builtin.object);
@@ -254,7 +298,14 @@ Sk.builtin.file.prototype["write"] = new Sk.builtin.func(function write(self, st
             if (self.fileno === 1 || self.fileno === 2) {
                 Sk.output(Sk.ffi.remapToJs(str));
             } else {
-                Sk.asserts.fail();
+                if (self.closed) {
+                    throw new Sk.builtin.ValueError("I/O operation on closed file");
+                }
+                if (!Sk.builtin.checkString(str)) {
+                    throw new Sk.builtin.TypeError("write() argument must be str, not " + Sk.abstr.typeName(str));
+                }
+                Sk.files[self.name] = (Sk.builtin.file.$isInMemory(self.name) ? Sk.files[self.name] : "") +
+                    Sk.ffi.remapToJs(str);
             }
         }
     } else {
